@@ -84,16 +84,40 @@
 #investment-dashboard .notes label{display:grid;gap:3px;margin:8px 0}
 #investment-dashboard .notes textarea{width:100%;padding:7px;border:1px solid #aab9c2;border-radius:6px;background:white;color:#192530}
 #investment-dashboard .notes ul{padding-left:20px;overflow-wrap:anywhere}
+
+#investment-dashboard .brand{padding-inline:5px;gap:7px}
+#investment-dashboard #dash-eye{flex:none;width:32px;min-height:32px;padding:0;margin-left:auto}
+#investment-dashboard .top{position:relative;isolation:isolate}
+#investment-dashboard .header-art{position:absolute;z-index:-1;inset:0 158px 0 235px;pointer-events:none}
+#investment-dashboard [data-theme="light"]{--ornament:#9cb9b5}
+#investment-dashboard [data-theme="dark"]{--ornament:#597889}
+#investment-dashboard :is([data-theme="light"],[data-theme="dark"]) .header-art{
+ background-image:repeating-linear-gradient(135deg,transparent 0 10px,var(--ornament) 10px 11px,transparent 11px 20px),repeating-linear-gradient(45deg,transparent 0 10px,var(--ornament) 10px 11px,transparent 11px 20px)
+}
+#investment-dashboard .header-art{opacity:.25;mask-image:linear-gradient(90deg,transparent 6%,#000 60%,transparent 98%)}
+#investment-dashboard :is([data-theme="light"],[data-theme="dark"]).sample h3{
+ background-image:linear-gradient(90deg,var(--panel) 58%,transparent),repeating-linear-gradient(135deg,transparent 0 10px,color-mix(in srgb,var(--ornament) 32%,transparent) 10px 11px,transparent 11px 20px),repeating-linear-gradient(45deg,transparent 0 10px,color-mix(in srgb,var(--ornament) 32%,transparent) 10px 11px,transparent 11px 20px)
+}
+#investment-dashboard .header-art .fox{display:none}
+#investment-dashboard [data-theme="cartoon"] .header-art{opacity:1;mask-image:none;display:grid;place-items:center}
+#investment-dashboard [data-theme="cartoon"] .header-art .fox{display:block;transform:scale(1.65)}
+#investment-dashboard .fox-portrait b{
+ background:radial-gradient(circle at 29% 36%,white 0 .75px,transparent 1px),radial-gradient(circle at 64% 36%,white 0 .75px,transparent 1px),radial-gradient(ellipse at 33% 42%,#3a203e 0 1.6px,transparent 2px),radial-gradient(ellipse at 68% 42%,#3a203e 0 1.6px,transparent 2px),radial-gradient(ellipse at 50% 67%,#573042 0 1px,transparent 1.5px),radial-gradient(ellipse at 50% 90%,#fff0cf 0 44%,#f5a35f 47%);
+ box-shadow:0 2px 0 #b6534e
+}
+#investment-dashboard .fox-portrait::before,#investment-dashboard .fox-portrait::after{background:linear-gradient(55deg,#eb8a47 40%,#fbb0a7 42% 61%,#eb8a47 63%)}
+#investment-dashboard .sample .fox-portrait{margin-right:5px;transform:scale(1.19)}
+@media(max-width:680px){#investment-dashboard #dash-eye{margin-left:4px}#investment-dashboard .header-art{display:none!important}}
+
 @media(max-width:680px){#investment-dashboard .window{grid-template-columns:1fr}#investment-dashboard aside{border-right:0;border-bottom:1px solid var(--line);padding:9px}#investment-dashboard .brand{margin-bottom:5px}#investment-dashboard nav{display:flex;flex-wrap:wrap}#investment-dashboard nav button{min-height:32px}#investment-dashboard main{padding:12px}#investment-dashboard .top{padding:8px 12px}}
 @media(max-width:560px){#investment-dashboard .samples-grid{grid-template-columns:1fr}#investment-dashboard th,#investment-dashboard td{padding-inline:4px}#investment-dashboard :is(th,td):first-child{padding-left:7px}#investment-dashboard .metrics{grid-template-columns:1fr}}
 </style>
 <div class="window skin" data-theme="light">
-<aside><div class="brand"><span class="mark"><i data-lucide="activity" aria-hidden="true"></i></span><span class="fox" aria-hidden="true"><b></b></span> Контур</div><nav aria-label="Навигация"></nav></aside>
+<aside><div class="brand"><span class="mark"><i data-lucide="activity" aria-hidden="true"></i></span><span class="fox" aria-hidden="true"><b></b></span> <span>Контур</span><button type="button" class="control" id="dash-eye" aria-pressed="false" aria-label="Приватный режим" data-aria="privacy"><span class="eye-open"><i data-lucide="eye" aria-hidden="true"></i></span><span class="eye-closed" hidden><i data-lucide="eye-off" aria-hidden="true"></i></span></button></div><nav aria-label="Навигация"></nav></aside>
 <div>
-<header class="top"><small data-i="demo">Вымышленные данные · 29 ноя 2026</small><div class="controls">
-<button type="button" class="control" data-open="profile" aria-label="Профиль" data-aria="profile"><span class="avatar">АК</span></button>
+<header class="top"><small data-i="demo">Вымышленные данные · 29 ноя 2026</small><span class="header-art" aria-hidden="true"><span class="fox fox-portrait"><b></b></span></span><div class="controls">
 <select class="control" id="dash-language" aria-label="Язык" data-aria="language"><option value="ru">🇷🇺 RU</option><option value="en">🇬🇧 EN</option></select>
-<button type="button" class="control" id="dash-eye" aria-pressed="false" aria-label="Приватный режим" data-aria="privacy"><span class="eye-open"><i data-lucide="eye" aria-hidden="true"></i></span><span class="eye-closed" hidden><i data-lucide="eye-off" aria-hidden="true"></i></span></button>
+<button type="button" class="control" data-open="profile" aria-label="Профиль" data-aria="profile"><span class="avatar">АК</span></button>
 </div></header>
 <main>
 <h1 data-i="dash">Дашборд</h1>
@@ -175,7 +199,7 @@ function tableRows(data, sampleTheme) {
 function updateTables(){
  root.querySelector('.watch thead').innerHTML = '<tr>'+header()+'</tr>';
  root.querySelector('.watch tbody').innerHTML = tableRows(rows);
- root.querySelector('.samples-grid').innerHTML = skins.map(skin => '<section class="sample skin" data-theme="'+skin+'"><h3>'+t(skin)+(skin === 'cartoon' ? '<span class="fox" role="img" aria-label="'+(lang === 'ru' ? 'Сказочный лисёнок' : 'Fairy-tale fox')+'"><b></b></span>' : '')+'</h3><table><thead><tr>'+header()+'</tr></thead><tbody>'+tableRows(rows.slice(0,2),skin)+'</tbody></table></section>').join('');
+ root.querySelector('.samples-grid').innerHTML = skins.map(skin => '<section class="sample skin" data-theme="'+skin+'"><h3>'+t(skin)+(skin === 'cartoon' ? '<span class="fox fox-portrait" role="img" aria-label="'+(lang === 'ru' ? 'Сказочный лисёнок' : 'Fairy-tale fox')+'"><b></b></span>' : '')+'</h3><table><thead><tr>'+header()+'</tr></thead><tbody>'+tableRows(rows.slice(0,2),skin)+'</tbody></table></section>').join('');
 }
 function updateAvatar(){
  root.querySelectorAll('.avatar').forEach(item => {
