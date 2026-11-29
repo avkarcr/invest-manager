@@ -16,7 +16,7 @@
 #investment-dashboard button,#investment-dashboard select{cursor:pointer;color:inherit}
 #investment-dashboard .skin{--bg:#f3f6f8;--panel:#fff;--line:#dce4e9;--ink:#192530;--muted:#506371;--accent:#146454;--soft:#e6f3ef;--up:#116650;--down:#a2343a;--warning:#784100;--warnbg:#fff0d8;--radius:13px;background:var(--bg);color:var(--ink);color-scheme:light}
 #investment-dashboard [data-theme="dark"]{--bg:#151d28;--panel:#202c3a;--line:#455569;--ink:#eef4fb;--muted:#b8c9db;--accent:#9aead4;--soft:#2c484a;--up:#9aead4;--down:#ffb2b7;--warning:#ffe0a2;--warnbg:#463721;color-scheme:dark}
-#investment-dashboard [data-theme="cartoon"]{--bg:#eee8ff;--panel:#fffafd;--line:#d8c8f9;--ink:#28164b;--muted:#574374;--accent:#602bb3;--soft:#efe3ff;--up:#116347;--down:#a32959;--warning:#772f03;--warnbg:#ffe9ab;--radius:20px}
+#investment-dashboard [data-theme="cartoon"]{--bg:#faf3e1;--panel:#fffdf7;--line:#e2dac8;--ink:#26372e;--muted:#505f52;--accent:#215a42;--soft:#e2efdf;--up:#175e43;--down:#a03837;--warning:#733c11;--warnbg:#ffe8af;--radius:16px}
 #investment-dashboard [data-theme="contrast"]{--bg:#fff;--panel:#fff;--line:#111;--ink:#000;--muted:#000;--accent:#0034bb;--soft:#e8efff;--up:#000;--down:#000;--warning:#000;--warnbg:#ffec58;--radius:4px;font-size:16px}
 #investment-dashboard button:focus-visible,#investment-dashboard select:focus-visible,#investment-dashboard textarea:focus-visible,#investment-dashboard [tabindex]:focus-visible{outline:3px solid #2069df;outline-offset:3px}
 #investment-dashboard [data-theme="contrast"] :focus-visible,#investment-dashboard .focus-example{outline:3px solid #0034bb;outline-offset:3px}
@@ -68,13 +68,6 @@
 #investment-dashboard .sample h3{background:var(--panel);padding:9px 12px;font-size:1em;height:44px;display:flex;align-items:center;justify-content:space-between;gap:6px}
 #investment-dashboard .sample td{padding-block:6px}
 #investment-dashboard .sample .numeric{font-size:.9em}
-#investment-dashboard .fox{position:relative;display:inline-block;width:26px;height:23px;flex:none;isolation:isolate}
-#investment-dashboard .fox::before,#investment-dashboard .fox::after{content:"";position:absolute;top:0;width:10px;height:13px;background:#ed8e49;z-index:-1;border-radius:2px 9px 0 0;transform:rotate(-18deg);left:1px}
-#investment-dashboard .fox::after{left:auto;right:1px;transform:scaleX(-1) rotate(-18deg)}
-#investment-dashboard .fox b{display:block;position:absolute;inset:6px 0 0;background:radial-gradient(circle at 32% 42%,#391f3e 1px,transparent 2px),radial-gradient(circle at 68% 42%,#391f3e 1px,transparent 2px),radial-gradient(circle at 50% 70%,#391f3e 1px,transparent 2px),radial-gradient(ellipse at 50% 87%,#fff0cf 0 44%,#f5a35f 46%);border-radius:50% 50% 56% 56%}
-#investment-dashboard .brand .fox{display:none}
-#investment-dashboard [data-theme="cartoon"] .brand .fox{display:inline-block}
-#investment-dashboard [data-theme="cartoon"] .brand .mark{display:none}
 #investment-dashboard .overlay{position:relative;margin-bottom:12px}
 #investment-dashboard .overlay h2{margin-bottom:6px}
 #investment-dashboard .overlay p{margin:6px 0}
@@ -98,24 +91,35 @@
 #investment-dashboard :is([data-theme="light"],[data-theme="dark"]).sample h3{
  background-image:linear-gradient(90deg,var(--panel) 58%,transparent),repeating-linear-gradient(135deg,transparent 0 10px,color-mix(in srgb,var(--ornament) 32%,transparent) 10px 11px,transparent 11px 20px),repeating-linear-gradient(45deg,transparent 0 10px,color-mix(in srgb,var(--ornament) 32%,transparent) 10px 11px,transparent 11px 20px)
 }
-#investment-dashboard .header-art .fox{display:none}
+#investment-dashboard .cast{display:none}
 #investment-dashboard [data-theme="cartoon"] .header-art{opacity:1;mask-image:none;display:grid;place-items:center}
-#investment-dashboard [data-theme="cartoon"] .header-art .fox{display:block;transform:scale(1.65)}
-#investment-dashboard .fox-portrait b{
- background:radial-gradient(circle at 29% 36%,white 0 .75px,transparent 1px),radial-gradient(circle at 64% 36%,white 0 .75px,transparent 1px),radial-gradient(ellipse at 33% 42%,#3a203e 0 1.6px,transparent 2px),radial-gradient(ellipse at 68% 42%,#3a203e 0 1.6px,transparent 2px),radial-gradient(ellipse at 50% 67%,#573042 0 1px,transparent 1.5px),radial-gradient(ellipse at 50% 90%,#fff0cf 0 44%,#f5a35f 47%);
- box-shadow:0 2px 0 #b6534e
-}
-#investment-dashboard .fox-portrait::before,#investment-dashboard .fox-portrait::after{background:linear-gradient(55deg,#eb8a47 40%,#fbb0a7 42% 61%,#eb8a47 63%)}
-#investment-dashboard .sample .fox-portrait{margin-right:5px;transform:scale(1.19)}
+#investment-dashboard [data-theme="cartoon"] .cast{display:flex;align-items:flex-end;gap:14px;height:49px;padding-inline:8px}
+#investment-dashboard .figure{--coat:#d45043;--skin-tone:#f2b78b;--hair:#453932;position:relative;display:block;width:32px;height:43px;flex:none;transform:rotate(-9deg)}
+#investment-dashboard .figure:nth-child(2){--coat:#39855b;--skin-tone:#d59165;--hair:#382f28;height:49px;transform:rotate(8deg)}
+#investment-dashboard .figure:nth-child(3){--coat:#c98a32;--skin-tone:#f6cba7;--hair:#684334;height:40px;transform:rotate(-4deg)}
+#investment-dashboard .figure .face{position:absolute;z-index:2;top:3px;left:9px;width:15px;height:18px;border-radius:48% 46% 45% 52%;background:var(--skin-tone)}
+#investment-dashboard .figure .face::before{content:"";position:absolute;top:7px;left:9px;width:11px;height:6px;border-radius:44% 70% 58% 45%;background:var(--skin-tone);transform:rotate(12deg)}
+#investment-dashboard .figure .face::after{content:"";position:absolute;top:6px;left:9px;width:2px;height:2px;border-radius:50%;background:#352c25;box-shadow:-5px 8px 0 -0.35px #8d493b}
+#investment-dashboard .figure .hat{position:absolute;z-index:3;top:0;left:6px;width:19px;height:8px;border-radius:80% 45% 20% 20%;background:var(--hair);transform:rotate(-11deg)}
+#investment-dashboard .figure:nth-child(2) .hat{background:#276248;border-radius:72% 50% 12% 14%;box-shadow:5px 3px 0 -2px #276248}
+#investment-dashboard .figure:nth-child(3) .hat{height:7px;box-shadow:-3px 4px 0 -2px var(--hair),1px -2px 0 -1px var(--hair)}
+#investment-dashboard .figure .coat{position:absolute;z-index:1;top:19px;left:6px;width:22px;height:calc(100% - 27px);border-radius:45% 45% 15% 18%;background:radial-gradient(circle at 61% 44%,#fff2cd 0 1px,transparent 1.3px),var(--coat)}
+#investment-dashboard .figure .coat::before{content:"";position:absolute;left:-4px;top:2px;width:14px;height:5px;border-radius:8px;background:var(--coat);transform:rotate(-29deg);box-shadow:-4px -1px 0 -1px var(--skin-tone)}
+#investment-dashboard .figure:nth-child(2) .coat::before{left:16px;transform:rotate(-35deg);box-shadow:5px 0 0 -1px var(--skin-tone)}
+#investment-dashboard .figure .legs{position:absolute;bottom:0;left:9px;width:4px;height:10px;transform:skew(-12deg);border-radius:0 0 2px 1px;background:#3f453f;box-shadow:10px -1px #3f453f}
+#investment-dashboard .figure .legs::after{content:"";position:absolute;bottom:-1px;left:-1px;width:8px;height:3px;border-radius:3px 4px 2px 1px;background:#3f453f;box-shadow:11px -1px #3f453f}
+#investment-dashboard .sample[data-theme="cartoon"] .cast{transform:scale(.65);transform-origin:right center;margin-left:-42px}
+@media screen and (max-width:880px){#investment-dashboard .window[data-theme="cartoon"] .figure:nth-child(3){display:none}#investment-dashboard .window[data-theme="cartoon"] .cast{gap:4px}}
+@media screen and (max-width:770px){#investment-dashboard .window[data-theme="cartoon"] .header-art{display:none}}
 @media(max-width:680px){#investment-dashboard #dash-eye{margin-left:4px}#investment-dashboard .header-art{display:none!important}}
 
 @media(max-width:680px){#investment-dashboard .window{grid-template-columns:1fr}#investment-dashboard aside{border-right:0;border-bottom:1px solid var(--line);padding:9px}#investment-dashboard .brand{margin-bottom:5px}#investment-dashboard nav{display:flex;flex-wrap:wrap}#investment-dashboard nav button{min-height:32px}#investment-dashboard main{padding:12px}#investment-dashboard .top{padding:8px 12px}}
 @media(max-width:560px){#investment-dashboard .samples-grid{grid-template-columns:1fr}#investment-dashboard th,#investment-dashboard td{padding-inline:4px}#investment-dashboard :is(th,td):first-child{padding-left:7px}#investment-dashboard .metrics{grid-template-columns:1fr}}
 </style>
 <div class="window skin" data-theme="light">
-<aside><div class="brand"><span class="mark"><i data-lucide="activity" aria-hidden="true"></i></span><span class="fox" aria-hidden="true"><b></b></span> <span>Контур</span><button type="button" class="control" id="dash-eye" aria-pressed="false" aria-label="Приватный режим" data-aria="privacy"><span class="eye-open"><i data-lucide="eye" aria-hidden="true"></i></span><span class="eye-closed" hidden><i data-lucide="eye-off" aria-hidden="true"></i></span></button></div><nav aria-label="Навигация"></nav></aside>
+<aside><div class="brand"><span class="mark"><i data-lucide="activity" aria-hidden="true"></i></span><span>Контур</span><button type="button" class="control" id="dash-eye" aria-pressed="false" aria-label="Приватный режим" data-aria="privacy"><span class="eye-open"><i data-lucide="eye" aria-hidden="true"></i></span><span class="eye-closed" hidden><i data-lucide="eye-off" aria-hidden="true"></i></span></button></div><nav aria-label="Навигация"></nav></aside>
 <div>
-<header class="top"><small data-i="demo">Вымышленные данные · 29 ноя 2026</small><span class="header-art" aria-hidden="true"><span class="fox fox-portrait"><b></b></span></span><div class="controls">
+<header class="top"><small data-i="demo">Вымышленные данные · 29 ноя 2026</small><span class="header-art" aria-hidden="true"><span class="cast"><span class="figure"><span class="hat"></span><span class="face"></span><span class="coat"></span><span class="legs"></span></span><span class="figure"><span class="hat"></span><span class="face"></span><span class="coat"></span><span class="legs"></span></span><span class="figure"><span class="hat"></span><span class="face"></span><span class="coat"></span><span class="legs"></span></span></span></span><div class="controls">
 <select class="control" id="dash-language" aria-label="Язык" data-aria="language"><option value="ru">🇷🇺 RU</option><option value="en">🇬🇧 EN</option></select>
 <button type="button" class="control" data-open="profile" aria-label="Профиль" data-aria="profile"><span class="avatar">АК</span></button>
 </div></header>
@@ -167,6 +171,7 @@ const rows = [
  ['Белая сосна','White Pine','BLSN',0.18,50]
 ];
 const skins = ['light','dark','cartoon','contrast'];
+const sampleArtwork = root.querySelector('.header-art .cast').outerHTML.replace('<span class="cast">','<span class="cast" aria-hidden="true">');
 const t = key => labels[lang][key];
 // Lucide icons. See THIRD-PARTY-NOTICES.txt.
 const glyphs = {
@@ -199,7 +204,7 @@ function tableRows(data, sampleTheme) {
 function updateTables(){
  root.querySelector('.watch thead').innerHTML = '<tr>'+header()+'</tr>';
  root.querySelector('.watch tbody').innerHTML = tableRows(rows);
- root.querySelector('.samples-grid').innerHTML = skins.map(skin => '<section class="sample skin" data-theme="'+skin+'"><h3>'+t(skin)+(skin === 'cartoon' ? '<span class="fox fox-portrait" role="img" aria-label="'+(lang === 'ru' ? 'Сказочный лисёнок' : 'Fairy-tale fox')+'"><b></b></span>' : '')+'</h3><table><thead><tr>'+header()+'</tr></thead><tbody>'+tableRows(rows.slice(0,2),skin)+'</tbody></table></section>').join('');
+ root.querySelector('.samples-grid').innerHTML = skins.map(skin => '<section class="sample skin" data-theme="'+skin+'"><h3>'+t(skin)+(skin === 'cartoon' ? sampleArtwork : '')+'</h3><table><thead><tr>'+header()+'</tr></thead><tbody>'+tableRows(rows.slice(0,2),skin)+'</tbody></table></section>').join('');
 }
 function updateAvatar(){
  root.querySelectorAll('.avatar').forEach(item => {
