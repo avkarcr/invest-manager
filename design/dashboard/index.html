@@ -96,6 +96,12 @@
 #investment-dashboard .sort-held .grip{cursor:grabbing}
 #investment-dashboard .sort-neighbor{transition:transform 150ms ease-out}
 @media(prefers-reduced-motion:reduce){#investment-dashboard .sort-neighbor{transition:none}}
+#investment-dashboard .archive-icon{display:grid;place-items:center;width:34px;height:34px;border:0;border-radius:6px;background:transparent;color:var(--muted)}
+#investment-dashboard .archive-icon svg{width:15px;height:15px}
+#investment-dashboard .archive-icon:is(:hover,:focus-visible){background:var(--soft);color:var(--ink)}
+#investment-dashboard .delete-area form{display:grid;gap:10px;padding:14px;border:1px solid var(--line);border-radius:var(--radius);background:var(--panel)}
+#investment-dashboard .delete-area input{display:block;width:min(100%,320px);margin-top:6px;padding:8px;background:var(--panel);color:var(--ink);border:1px solid var(--line);font:inherit}
+#investment-dashboard .delete-area button:disabled{opacity:.48;cursor:default}
 #investment-dashboard .archive-link{display:inline-block;margin-top:12px}
 #investment-dashboard .remove{color:var(--down)}
 #investment-dashboard .ledger{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;padding:9px 0;border-bottom:1px solid var(--line)}
@@ -344,6 +350,18 @@ const portfolioValue = id => holdings.reduce((sum,[,owner,value])=>sum+(owner===
 const portfolioTotal = () => Array.from(countedPortfolios).reduce((sum,id)=>sum+portfolioValue(id),0);
 const portfolioChange = () => Array.from(countedPortfolios).reduce((sum,id)=>sum+monthlyChanges[id],0);
 const archiveLabel = () => tr('Архив портфелей','Portfolio archive');
+function archiveButton(id,archived){
+ if(archived)return '<button type="button" class="control" data-archive="'+id+'">'+tr('Восстановить','Restore')+'</button>';
+ const label=tr('Переместить в архив','Move to archive')+' · '+account(id);
+ return '<button type="button" class="archive-icon" data-archive="'+id+'" title="'+label+'" aria-label="'+label+'">'+
+  '<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"><rect x="3" y="4" width="18" height="5" rx="1.5"/><path d="M5 9v11h14V9m-10 4h6"/></svg></button>';
+}
+function deletionControls(id){
+ return '<div class="delete-area"><button type="button" class="text-action remove" data-remove="'+id+'">'+tr('Удалить портфель','Delete portfolio')+'</button>'+
+  '<form hidden data-delete-form="'+id+'"><label>'+tr('Для удаления портфеля и его позиций введите точное название','To delete this portfolio and its positions, enter its exact name')+
+  ' <strong>«'+account(id)+'»</strong><input name="portfolioName" required autocomplete="off" spellcheck="false"></label>'+
+  '<div class="switches"><button type="button" class="control" data-delete-cancel>'+tr('Отмена','Cancel')+'</button><button type="submit" class="control remove" disabled>'+tr('Удалить','Delete')+'</button></div></form></div>';
+}
 function portfolioScreen(){
  const path=location.hash.slice(1).split('/');
  const archive=path[1]==='archive';
@@ -355,15 +373,14 @@ function portfolioScreen(){
    panel(account(detailId),line(t('totalLabel'),currency(portfolioValue(detailId)))+
    line(tr('Изменение за 30 дней','30-day change'),currency(monthlyChanges[detailId]))+inclusionControl(detailId))+
    panel(tr('Состав портфеля','Portfolio holdings'),table([tr('Актив','Asset'),tr('Стоимость','Value')],items.map(([stock,,v])=>[stock<0?tr('Рубли','Roubles'):nameOf(stock),currency(v)]))+
-   '<button class="text-action" data-account="'+detailId+'">'+tr('Открыть в активах','Open in assets')+' →</button>');
+   '<button class="text-action" data-account="'+detailId+'">'+tr('Открыть в активах','Open in assets')+' →</button>')+deletionControls(detailId);
  }
  const visible=portfolioOrder.filter(id=>archive===archivedPortfolios.has(id));
  const list=visible.map(id=>{
   const name=account(id);
   const handle=archive?'':'<button class="grip control" data-grip="'+id+'" aria-label="'+tr('Переместить','Move')+' '+name+'" title="'+tr('Перетащите мышью или используйте стрелки вверх и вниз','Drag or use the up and down arrow keys')+'">⠿</button>';
   return '<div class="portfolio-row" data-pf-row="'+id+'">'+handle+'<a class="pf-name" href="#portfolio/'+id+'">'+name+' ›</a><strong>'+currency(portfolioValue(id))+'</strong>'+inclusionControl(id)+
-   '<button class="control" data-archive="'+id+'">'+(archive?tr('Восстановить','Restore'):tr('В архив','Archive'))+'</button>'+
-   '<button class="text-action remove" data-remove="'+id+'">'+tr('Удалить','Delete')+'</button></div>';
+   archiveButton(id,archive)+'</div>';
  }).join('') || '<p>'+ (archive?tr('Архив пуст.','The archive is empty.'):tr('Список активных портфелей пуст.','There are no active portfolios.'))+'</p>';
  if(archive)return '<a class="text-action" href="#portfolio">← '+t('portfolio')+'</a>'+panel(archiveLabel(),list);
  return panel(tr('Общий свод','Overall summary'),'<div class="readings">'+metric(t('totalLabel'),currency(portfolioTotal()))+
@@ -463,12 +480,30 @@ root.addEventListener('click',e=>{
  }
  const remove=e.target.closest('[data-remove]');
  if(remove){
-  const id=Number(remove.dataset.remove);
-  if(!window.confirm(tr('Удалить портфель «','Delete portfolio “')+account(id)+tr('» и его позиции из демомакета?','” and its positions from this demo?')))return;
-  portfolioOrder.splice(portfolioOrder.indexOf(id),1);archivedPortfolios.delete(id);countedPortfolios.delete(id);
-  if(portfolioFilter===String(id))portfolioFilter='all';
-  drawScreen();
+  const form=remove.nextElementSibling;
+  remove.hidden=true;form.hidden=false;form.elements.portfolioName.focus();
  }
+ if(e.target.closest('[data-delete-cancel]')){
+  const form=e.target.closest('form');
+  form.reset();form.hidden=true;form.querySelector('[type="submit"]').disabled=true;
+  form.previousElementSibling.hidden=false;form.previousElementSibling.focus();
+ }
+});
+root.addEventListener('input',e=>{
+ const form=e.target.closest('[data-delete-form]');
+ if(form)form.querySelector('[type="submit"]').disabled=form.elements.portfolioName.value!==account(Number(form.dataset.deleteForm));
+});
+root.addEventListener('submit',e=>{
+ const form=e.target.closest('[data-delete-form]');
+ if(!form)return;
+ e.preventDefault();
+ const id=Number(form.dataset.deleteForm);
+ if(!portfolioOrder.includes(id)||form.elements.portfolioName.value!==account(id))return;
+ const wasArchived=archivedPortfolios.has(id);
+ portfolioOrder.splice(portfolioOrder.indexOf(id),1);archivedPortfolios.delete(id);countedPortfolios.delete(id);
+ if(portfolioFilter===String(id))portfolioFilter='all';
+ location.hash=wasArchived?'portfolio/archive':'portfolio';
+ drawScreen();
 });
 function assetsScreen(){
  if(position!==null){
