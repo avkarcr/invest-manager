@@ -87,6 +87,7 @@
 #investment-dashboard .stock input{accent-color:var(--accent)}
 #investment-dashboard .phases .now{background:var(--soft);color:var(--accent);font-weight:bold}
 #investment-dashboard .portfolio-row{display:flex;align-items:center;flex-wrap:wrap;gap:10px;padding:12px 0;border-bottom:1px solid var(--line)}
+#investment-dashboard .summary-flag{display:inline-flex;align-items:center;gap:4px;padding-block:7px;font-size:.9em;cursor:pointer}
 #investment-dashboard .pf-name{color:var(--accent);font-weight:650;flex:1 1 145px}
 #investment-dashboard .portfolio-row strong{font-variant-numeric:tabular-nums}
 #investment-dashboard .grip{cursor:grab;font-size:19px}
@@ -327,10 +328,16 @@ function materialsScreen(){
 }
 const portfolioOrder = [0,1];
 const archivedPortfolios = new Set();
+const countedPortfolios = new Set(portfolioOrder);
+let archiveRule = 'keep';
+function inclusionControl(id){
+ const label=tr('Учитывать в общем своде','Include in overall summary');
+ return '<label class="summary-flag"><input type="checkbox" data-counted="'+id+'" aria-label="'+label+' · '+account(id)+'" '+(countedPortfolios.has(id)?'checked':'')+'> '+label+'</label>';
+}
 const monthlyChanges = [86000,40500];
 const portfolioValue = id => holdings.reduce((sum,[,owner,value])=>sum+(owner===id?value:0),0);
-const portfolioTotal = () => portfolioOrder.reduce((sum,id)=>sum+portfolioValue(id),0);
-const portfolioChange = () => portfolioOrder.reduce((sum,id)=>sum+monthlyChanges[id],0);
+const portfolioTotal = () => Array.from(countedPortfolios).reduce((sum,id)=>sum+portfolioValue(id),0);
+const portfolioChange = () => Array.from(countedPortfolios).reduce((sum,id)=>sum+monthlyChanges[id],0);
 const archiveLabel = () => tr('Архив портфелей','Portfolio archive');
 function portfolioScreen(){
  const path=location.hash.slice(1).split('/');
@@ -341,7 +348,7 @@ function portfolioScreen(){
   const back=archivedPortfolios.has(detailId)?'portfolio/archive':'portfolio';
   return '<a class="text-action" href="#'+back+'">← '+(back==='portfolio'?t('portfolios'):archiveLabel())+'</a>'+
    panel(account(detailId),line(t('totalLabel'),currency(portfolioValue(detailId)))+
-   line(tr('Изменение за 30 дней','30-day change'),currency(monthlyChanges[detailId])))+
+   line(tr('Изменение за 30 дней','30-day change'),currency(monthlyChanges[detailId]))+inclusionControl(detailId))+
    panel(tr('Состав портфеля','Portfolio holdings'),table([tr('Актив','Asset'),tr('Стоимость','Value')],items.map(([stock,,v])=>[stock<0?tr('Рубли','Roubles'):nameOf(stock),currency(v)]))+
    '<button class="text-action" data-account="'+detailId+'">'+tr('Открыть в активах','Open in assets')+' →</button>');
  }
@@ -349,15 +356,14 @@ function portfolioScreen(){
  const list=visible.map(id=>{
   const name=account(id);
   const handle=archive?'':'<button class="grip control" draggable="true" data-grip="'+id+'" aria-label="'+tr('Переместить','Move')+' '+name+'" title="'+tr('Перетащите мышью или используйте стрелки вверх и вниз','Drag or use the up and down arrow keys')+'">⠿</button>';
-  return '<div class="portfolio-row" data-pf-row="'+id+'">'+handle+'<a class="pf-name" href="#portfolio/'+id+'">'+name+' ›</a><strong>'+currency(portfolioValue(id))+'</strong>'+
+  return '<div class="portfolio-row" data-pf-row="'+id+'">'+handle+'<a class="pf-name" href="#portfolio/'+id+'">'+name+' ›</a><strong>'+currency(portfolioValue(id))+'</strong>'+inclusionControl(id)+
    '<button class="control" data-archive="'+id+'">'+(archive?tr('Восстановить','Restore'):tr('В архив','Archive'))+'</button>'+
    '<button class="text-action remove" data-remove="'+id+'">'+tr('Удалить','Delete')+'</button></div>';
  }).join('') || '<p>'+ (archive?tr('Архив пуст.','The archive is empty.'):tr('Список активных портфелей пуст.','There are no active portfolios.'))+'</p>';
  if(archive)return '<a class="text-action" href="#portfolio">← '+t('portfolio')+'</a>'+panel(archiveLabel(),list);
- return panel(tr('Сводка по всем портфелям','All portfolios'),'<div class="readings">'+metric(t('totalLabel'),currency(portfolioTotal()))+
+ return panel(tr('Общий свод','Overall summary'),'<div class="readings">'+metric(t('totalLabel'),currency(portfolioTotal()))+
   metric(tr('Изменение за 30 дней','30-day change'),currency(portfolioChange()))+
-  metric(tr('Всего портфелей','Portfolio count'),String(portfolioOrder.length))+'</div>'+
-  (archivedPortfolios.size?'<p class="meta">'+tr('Включая архивные портфели','Includes archived portfolios')+'</p>':''))+
+  metric(tr('Портфелей в своде','Included portfolios'),countedPortfolios.size+' / '+portfolioOrder.length)+'</div>')+
   panel(t('portfolios'),'<p class="meta">'+tr('Нажмите на название для просмотра. Перетащите строку за ⠿ для сортировки.','Select a name for details. Drag the ⠿ handle to reorder.')+'</p>'+list+
    '<a class="text-action archive-link" href="#portfolio/archive">'+archiveLabel()+' ('+archivedPortfolios.size+') →</a>')+
   panel(t('goal'),'<div class="warning">'+t('soon')+'</div>'+line(t('date'),currency(180000)+' / '+currency(200000))+line(tr('Осталось накопить','Still to save'),currency(20000)));
@@ -396,18 +402,24 @@ root.addEventListener('keydown',e=>{
 });
 root.addEventListener('click',e=>{
  const row=e.target.closest('[data-pf-row]');
- if(row&&!e.target.closest('button,a'))location.hash='portfolio/'+row.dataset.pfRow;
+ if(row&&!e.target.closest('button,a,label,input'))location.hash='portfolio/'+row.dataset.pfRow;
  const toggle=e.target.closest('[data-archive]');
  if(toggle){
   const id=Number(toggle.dataset.archive);
-  if(archivedPortfolios.has(id))archivedPortfolios.delete(id);else archivedPortfolios.add(id);
+  if(archivedPortfolios.has(id)){
+   archivedPortfolios.delete(id);
+  }else{
+   archivedPortfolios.add(id);
+   if(archiveRule==='include')countedPortfolios.add(id);
+   if(archiveRule==='exclude')countedPortfolios.delete(id);
+  }
   drawScreen();
  }
  const remove=e.target.closest('[data-remove]');
  if(remove){
   const id=Number(remove.dataset.remove);
   if(!window.confirm(tr('Удалить портфель «','Delete portfolio “')+account(id)+tr('» и его позиции из демомакета?','” and its positions from this demo?')))return;
-  portfolioOrder.splice(portfolioOrder.indexOf(id),1);archivedPortfolios.delete(id);
+  portfolioOrder.splice(portfolioOrder.indexOf(id),1);archivedPortfolios.delete(id);countedPortfolios.delete(id);
   if(portfolioFilter===String(id))portfolioFilter='all';
   drawScreen();
  }
@@ -450,6 +462,11 @@ function historyScreen(){
 }
 function settingsScreen(){
  return panel(tr('Внешний вид','Appearance'),picker('dash-theme',t('skin'),skins.map(s=>[s,t(s)]),theme))+
+ panel(tr('Портфолио','Portfolio'),picker('archive-summary-rule',tr('При помещении в архив','When archiving'),[
+  ['keep',tr('Сохранить значение галочки','Keep current selection')],
+  ['include',tr('Включить в общий свод','Include in overall summary')],
+  ['exclude',tr('Исключить из общего свода','Exclude from overall summary')]
+ ],archiveRule))+
  panel(tr('Защита данных','Data protection'),line(tr('Хранилище','Vault'),'invest.enc · AES-256-GCM')+line(tr('Автоблокировка','Idle lock'),tr('15 минут','15 minutes'))+'<button class="control" data-lock>'+tr('Показать экран блокировки','Preview lock screen')+'</button>');
 }
 const views = {companies:companyScreen,portfolio:portfolioScreen,assets:assetsScreen,macro:macroScreen,income:incomeScreen,tax:taxScreen,history:historyScreen,settings:settingsScreen,materials:materialsScreen};
@@ -591,6 +608,12 @@ root.addEventListener('click',event => {
 });
 root.addEventListener('change',event => {
  const field=event.target;
+ if(field.id==='archive-summary-rule')archiveRule=field.value;
+ if(field.matches('[data-counted]')){
+  const id=Number(field.dataset.counted);
+  if(field.checked)countedPortfolios.add(id);else countedPortfolios.delete(id);
+  drawScreen();root.querySelector('[data-counted="'+id+'"]').focus();
+ }
  if(field.matches('[data-stock]')){
   const i=Number(field.dataset.stock);
   if(field.checked)selected.add(i);else selected.delete(i);
