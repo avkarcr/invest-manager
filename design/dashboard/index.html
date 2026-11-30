@@ -90,7 +90,12 @@
 #investment-dashboard .summary-flag{display:inline-flex;align-items:center;gap:4px;padding-block:7px;font-size:.9em;cursor:pointer}
 #investment-dashboard .pf-name{color:var(--accent);font-weight:650;flex:1 1 145px}
 #investment-dashboard .portfolio-row strong{font-variant-numeric:tabular-nums}
-#investment-dashboard .grip{cursor:grab;font-size:19px}
+#investment-dashboard .grip{cursor:grab;font-size:13px;line-height:1;width:32px;min-height:34px;padding:0;border-color:transparent;background:transparent;touch-action:none;user-select:none}
+#investment-dashboard .grip:hover{background:var(--soft)}
+#investment-dashboard .sort-held{position:relative;z-index:1;background:var(--panel);box-shadow:0 2px 8px #17253120}
+#investment-dashboard .sort-held .grip{cursor:grabbing}
+#investment-dashboard .sort-neighbor{transition:transform 150ms ease-out}
+@media(prefers-reduced-motion:reduce){#investment-dashboard .sort-neighbor{transition:none}}
 #investment-dashboard .archive-link{display:inline-block;margin-top:12px}
 #investment-dashboard .remove{color:var(--down)}
 #investment-dashboard .ledger{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;padding:9px 0;border-bottom:1px solid var(--line)}
@@ -355,7 +360,7 @@ function portfolioScreen(){
  const visible=portfolioOrder.filter(id=>archive===archivedPortfolios.has(id));
  const list=visible.map(id=>{
   const name=account(id);
-  const handle=archive?'':'<button class="grip control" draggable="true" data-grip="'+id+'" aria-label="'+tr('Переместить','Move')+' '+name+'" title="'+tr('Перетащите мышью или используйте стрелки вверх и вниз','Drag or use the up and down arrow keys')+'">⠿</button>';
+  const handle=archive?'':'<button class="grip control" data-grip="'+id+'" aria-label="'+tr('Переместить','Move')+' '+name+'" title="'+tr('Перетащите мышью или используйте стрелки вверх и вниз','Drag or use the up and down arrow keys')+'">⠿</button>';
   return '<div class="portfolio-row" data-pf-row="'+id+'">'+handle+'<a class="pf-name" href="#portfolio/'+id+'">'+name+' ›</a><strong>'+currency(portfolioValue(id))+'</strong>'+inclusionControl(id)+
    '<button class="control" data-archive="'+id+'">'+(archive?tr('Восстановить','Restore'):tr('В архив','Archive'))+'</button>'+
    '<button class="text-action remove" data-remove="'+id+'">'+tr('Удалить','Delete')+'</button></div>';
@@ -376,23 +381,64 @@ function movePortfolio(from,to){
  drawScreen();
  root.querySelector('[data-grip="'+from+'"]')?.focus();
 }
-let dragId=null;
-root.addEventListener('dragstart',e=>{
+// Keep the rows in their original slots until release. Their transforms preview the new order.
+let drag=null;
+root.addEventListener('pointerdown',e=>{
  const handle=e.target.closest('[data-grip]');
- if(!handle)return;
- dragId=Number(handle.dataset.grip);
- e.dataTransfer.setData('text/plain',String(dragId));e.dataTransfer.effectAllowed='move';
+ if(!handle||drag||e.button!==0||!e.isPrimary)return;
+ const row=handle.closest('[data-pf-row]');
+ const slots=Array.from(row.parentElement.querySelectorAll('[data-pf-row]'),node=>{
+  const rect=node.getBoundingClientRect();
+  return {node,top:rect.top+window.scrollY,height:rect.height};
+ });
+ const origin=slots.findIndex(slot=>slot.node===row);
+ drag={pointer:e.pointerId,handle,slots,origin,target:origin,start:e.pageY,active:false};
+ handle.setPointerCapture(e.pointerId);
 });
-root.addEventListener('dragover',e=>{
- if(dragId!==null&&e.target.closest('[data-pf-row]'))e.preventDefault();
+function previewSort(y){
+ const {slots,origin,start}=drag;
+ const source=slots[origin];
+ if(!drag.active&&Math.abs(y-start)<3)return;
+ drag.active=true;
+ let target=origin;
+ slots.forEach((slot,i)=>{
+  const middle=slot.top+slot.height/2;
+  if(i<origin&&y<=middle)target=Math.min(target,i);
+  if(i>origin&&y>=middle)target=i;
+ });
+ drag.target=target;
+ const first=slots[0],last=slots[slots.length-1];
+ slots.forEach(({node},i)=>{
+  node.classList.add(i===origin?'sort-held':'sort-neighbor');
+  let offset=0;
+  if(i===origin)offset=Math.max(first.top-source.top,Math.min(y-start,last.top+last.height-source.top-source.height));
+  else if(i>origin&&i<=target)offset=-source.height;
+  else if(i<origin&&i>=target)offset=source.height;
+  node.style.transform='translateY('+offset+'px)';
+ });
+}
+function finishSort(commit){
+ if(!drag)return;
+ const {handle,pointer,slots,origin,target}=drag;
+ drag=null;
+ if(handle.hasPointerCapture(pointer))handle.releasePointerCapture(pointer);
+ slots.forEach(({node})=>{
+  node.classList.remove('sort-held','sort-neighbor');
+  node.style.removeProperty('transform');
+ });
+ if(commit&&origin!==target)movePortfolio(Number(handle.dataset.grip),Number(slots[target].node.dataset.pfRow));
+}
+root.addEventListener('pointermove',e=>{if(drag?.pointer===e.pointerId)previewSort(e.pageY);});
+root.addEventListener('pointerup',e=>{
+ if(drag?.pointer!==e.pointerId)return;
+ previewSort(e.pageY);finishSort(true);
 });
-root.addEventListener('drop',e=>{
- const target=e.target.closest('[data-pf-row]');
- if(dragId===null||!target)return;
- e.preventDefault();movePortfolio(dragId,Number(target.dataset.pfRow));dragId=null;
-});
-root.addEventListener('dragend',()=>{dragId=null;});
+for(const type of ['pointercancel','lostpointercapture']){
+ root.addEventListener(type,e=>{if(drag?.pointer===e.pointerId)finishSort(false);});
+}
+window.addEventListener('blur',()=>finishSort(false));
 root.addEventListener('keydown',e=>{
+ if(drag){if(e.key==='Escape')finishSort(false);return;}
  const handle=e.target.closest('[data-grip]');
  if(!handle||!['ArrowUp','ArrowDown'].includes(e.key))return;
  e.preventDefault();
@@ -471,6 +517,7 @@ function settingsScreen(){
 }
 const views = {companies:companyScreen,portfolio:portfolioScreen,assets:assetsScreen,macro:macroScreen,income:incomeScreen,tax:taxScreen,history:historyScreen,settings:settingsScreen,materials:materialsScreen};
 function drawScreen(){
+ finishSort(false);
  const dashboard = section==='dash'&&!locked;
  root.querySelector('#dash-note-area').parentElement.hidden=!dashboard;
 
