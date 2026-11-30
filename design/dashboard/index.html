@@ -86,6 +86,12 @@
 #investment-dashboard .stock,#investment-dashboard .phases span{padding:6px 10px;border:1px solid var(--line);border-radius:6px}
 #investment-dashboard .stock input{accent-color:var(--accent)}
 #investment-dashboard .phases .now{background:var(--soft);color:var(--accent);font-weight:bold}
+#investment-dashboard .portfolio-row{display:flex;align-items:center;flex-wrap:wrap;gap:10px;padding:12px 0;border-bottom:1px solid var(--line)}
+#investment-dashboard .pf-name{color:var(--accent);font-weight:650;flex:1 1 145px}
+#investment-dashboard .portfolio-row strong{font-variant-numeric:tabular-nums}
+#investment-dashboard .grip{cursor:grab;font-size:19px}
+#investment-dashboard .archive-link{display:inline-block;margin-top:12px}
+#investment-dashboard .remove{color:var(--down)}
 #investment-dashboard .ledger{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;padding:9px 0;border-bottom:1px solid var(--line)}
 #investment-dashboard .paper{padding:14px 0 2px}
 #investment-dashboard .demo-password{display:grid;gap:4px;max-width:260px;margin:12px 0}
@@ -205,7 +211,7 @@ const send = root.querySelector('#dash-send');
 const notes = [];
 let lang = 'ru', theme = 'light', hiddenMoney = false, avatar = false, open = '', origin;
 const labels = {
-ru:{demo:'Вымышленные данные · 29 ноя 2026',dash:'Дашборд',portfolio:'Портфель',companies:'Компании',macro:'Макроэкономика',assets:'Активы',income:'Доходы',tax:'Налоги',history:'История',settings:'Настройки',portfolios:'Портфели',goals:'Цели',goal:'Резерв на отпуск',date:'Срок · 4 декабря 2026',soon:'Срок близко · осталось 5 дней',totalLabel:'Суммарная стоимость',month:'за 30 дней',watch:'Список наблюдения',snapshot:'27 ноя 2026 · закрытие торгов',count:'8 компаний · прокрутите список',compare:'Сравнить в «Компаниях» →',company:'Компания',ticker:'Тикер',daily:'Цена за день',rsi:'RSI · 14 дней',samples:'Одна таблица в четырёх скинах',light:'Стандартный',dark:'Тёмный',cartoon:'Мультяшный',contrast:'Высококонтрастный',profile:'Профиль',language:'Язык',privacy:'Приватный режим',scroll:'Прокручиваемый список компаний',skin:'Оформление',close:'Закрыть',avatar:'Сменить аватар',later:'Полное сравнение компаний будет спроектировано после обсуждения дашборда.',focus:'Пример фокуса клавиатуры',nav:'Навигация'},
+ru:{demo:'Вымышленные данные · 29 ноя 2026',dash:'Дашборд',portfolio:'Портфолио',companies:'Компании',macro:'Макроэкономика',assets:'Активы',income:'Доходы',tax:'Налоги',history:'История',settings:'Настройки',portfolios:'Портфели',goals:'Цели',goal:'Резерв на отпуск',date:'Срок · 4 декабря 2026',soon:'Срок близко · осталось 5 дней',totalLabel:'Суммарная стоимость',month:'за 30 дней',watch:'Список наблюдения',snapshot:'27 ноя 2026 · закрытие торгов',count:'8 компаний · прокрутите список',compare:'Сравнить в «Компаниях» →',company:'Компания',ticker:'Тикер',daily:'Цена за день',rsi:'RSI · 14 дней',samples:'Одна таблица в четырёх скинах',light:'Стандартный',dark:'Тёмный',cartoon:'Мультяшный',contrast:'Высококонтрастный',profile:'Профиль',language:'Язык',privacy:'Приватный режим',scroll:'Прокручиваемый список компаний',skin:'Оформление',close:'Закрыть',avatar:'Сменить аватар',later:'Полное сравнение компаний будет спроектировано после обсуждения дашборда.',focus:'Пример фокуса клавиатуры',nav:'Навигация'},
 en:{demo:'Fictional data · 29 Nov 2026',dash:'Dashboard',portfolio:'Portfolio',companies:'Companies',macro:'Macroeconomics',assets:'Assets',income:'Income',tax:'Taxes',history:'History',settings:'Settings',portfolios:'Portfolios',goals:'Goals',goal:'Vacation fund',date:'Due · 4 December 2026',soon:'Due soon · 5 days left',totalLabel:'Total value',month:'over 30 days',watch:'Watchlist',snapshot:'27 Nov 2026 · market close',count:'8 companies · scroll to see all',compare:'Compare in Companies →',company:'Company',ticker:'Ticker',daily:'Daily change',rsi:'RSI · 14 days',samples:'Same table in four skins',light:'Standard',dark:'Dark',cartoon:'Cartoon',contrast:'High contrast',profile:'Profile',language:'Language',privacy:'Privacy mode',scroll:'Scrollable company list',skin:'Appearance',close:'Close',avatar:'Change avatar',later:'The full comparison will be designed after the dashboard review.',focus:'Keyboard focus example',nav:'Navigation'}
 };
 const navItems = [['dash','layout-dashboard'],['portfolio','briefcase-business'],['companies','building-2'],['macro','globe'],['assets','layers'],['income','wallet'],['tax','receipt-text'],['history','history'],['settings','settings']];
@@ -319,24 +325,106 @@ function materialsScreen(){
  '<small>'+issuer+'</small><h3>'+materialTabs().find(x=>x[0]===material)[1]+' · '+q+'</h3><a class="text-action" href="#document-'+rows[company][2]+'-'+material+'" data-doc>'+tr('Открыть образец документа','Open sample document')+' →</a>';
  return jump('companies',tr('К сравнению','Back to comparison'))+panel(currentName()+' · '+rows[company][2],tabs+'<div class="paper">'+body+'</div>');
 }
+const portfolioOrder = [0,1];
+const archivedPortfolios = new Set();
+const monthlyChanges = [86000,40500];
+const portfolioValue = id => holdings.reduce((sum,[,owner,value])=>sum+(owner===id?value:0),0);
+const portfolioTotal = () => portfolioOrder.reduce((sum,id)=>sum+portfolioValue(id),0);
+const portfolioChange = () => portfolioOrder.reduce((sum,id)=>sum+monthlyChanges[id],0);
+const archiveLabel = () => tr('Архив портфелей','Portfolio archive');
 function portfolioScreen(){
- return '<div class="readings">'+metric(t('totalLabel'),currency(4286500))+metric(tr('Изменение за 30 дней','30-day change'),currency(126500))+'</div>'+
- panel(tr('Счета','Accounts'),table([t('portfolio'),tr('Стоимость','Value'),tr('Состав','Holdings')],[0,1].map((i)=>[account(i),currency(i?1486500:2800000),'<button class="text-action" data-account="'+i+'">'+t('assets')+' →</button>'])))+
- panel(t('goal'),'<div class="warning">'+t('soon')+'</div>'+line(t('date'),currency(180000)+' / '+currency(200000))+line(tr('Осталось накопить','Still to save'),currency(20000)));
+ const path=location.hash.slice(1).split('/');
+ const archive=path[1]==='archive';
+ const detailId=path[1] && !archive ? Number(path[1]) : null;
+ if(portfolioOrder.includes(detailId)){
+  const items=holdings.filter(([,owner])=>owner===detailId);
+  const back=archivedPortfolios.has(detailId)?'portfolio/archive':'portfolio';
+  return '<a class="text-action" href="#'+back+'">← '+(back==='portfolio'?t('portfolios'):archiveLabel())+'</a>'+
+   panel(account(detailId),line(t('totalLabel'),currency(portfolioValue(detailId)))+
+   line(tr('Изменение за 30 дней','30-day change'),currency(monthlyChanges[detailId])))+
+   panel(tr('Состав портфеля','Portfolio holdings'),table([tr('Актив','Asset'),tr('Стоимость','Value')],items.map(([stock,,v])=>[stock<0?tr('Рубли','Roubles'):nameOf(stock),currency(v)]))+
+   '<button class="text-action" data-account="'+detailId+'">'+tr('Открыть в активах','Open in assets')+' →</button>');
+ }
+ const visible=portfolioOrder.filter(id=>archive===archivedPortfolios.has(id));
+ const list=visible.map(id=>{
+  const name=account(id);
+  const handle=archive?'':'<button class="grip control" draggable="true" data-grip="'+id+'" aria-label="'+tr('Переместить','Move')+' '+name+'" title="'+tr('Перетащите мышью или используйте стрелки вверх и вниз','Drag or use the up and down arrow keys')+'">⠿</button>';
+  return '<div class="portfolio-row" data-pf-row="'+id+'">'+handle+'<a class="pf-name" href="#portfolio/'+id+'">'+name+' ›</a><strong>'+currency(portfolioValue(id))+'</strong>'+
+   '<button class="control" data-archive="'+id+'">'+(archive?tr('Восстановить','Restore'):tr('В архив','Archive'))+'</button>'+
+   '<button class="text-action remove" data-remove="'+id+'">'+tr('Удалить','Delete')+'</button></div>';
+ }).join('') || '<p>'+ (archive?tr('Архив пуст.','The archive is empty.'):tr('Список активных портфелей пуст.','There are no active portfolios.'))+'</p>';
+ if(archive)return '<a class="text-action" href="#portfolio">← '+t('portfolio')+'</a>'+panel(archiveLabel(),list);
+ return panel(tr('Сводка по всем портфелям','All portfolios'),'<div class="readings">'+metric(t('totalLabel'),currency(portfolioTotal()))+
+  metric(tr('Изменение за 30 дней','30-day change'),currency(portfolioChange()))+
+  metric(tr('Всего портфелей','Portfolio count'),String(portfolioOrder.length))+'</div>'+
+  (archivedPortfolios.size?'<p class="meta">'+tr('Включая архивные портфели','Includes archived portfolios')+'</p>':''))+
+  panel(t('portfolios'),'<p class="meta">'+tr('Нажмите на название для просмотра. Перетащите строку за ⠿ для сортировки.','Select a name for details. Drag the ⠿ handle to reorder.')+'</p>'+list+
+   '<a class="text-action archive-link" href="#portfolio/archive">'+archiveLabel()+' ('+archivedPortfolios.size+') →</a>')+
+  panel(t('goal'),'<div class="warning">'+t('soon')+'</div>'+line(t('date'),currency(180000)+' / '+currency(200000))+line(tr('Осталось накопить','Still to save'),currency(20000)));
 }
+function movePortfolio(from,to){
+ if(from===to||!portfolioOrder.includes(from)||!portfolioOrder.includes(to))return;
+ const dest=portfolioOrder.indexOf(to);
+ portfolioOrder.splice(portfolioOrder.indexOf(from),1);
+ portfolioOrder.splice(dest,0,from);
+ drawScreen();
+ root.querySelector('[data-grip="'+from+'"]')?.focus();
+}
+let dragId=null;
+root.addEventListener('dragstart',e=>{
+ const handle=e.target.closest('[data-grip]');
+ if(!handle)return;
+ dragId=Number(handle.dataset.grip);
+ e.dataTransfer.setData('text/plain',String(dragId));e.dataTransfer.effectAllowed='move';
+});
+root.addEventListener('dragover',e=>{
+ if(dragId!==null&&e.target.closest('[data-pf-row]'))e.preventDefault();
+});
+root.addEventListener('drop',e=>{
+ const target=e.target.closest('[data-pf-row]');
+ if(dragId===null||!target)return;
+ e.preventDefault();movePortfolio(dragId,Number(target.dataset.pfRow));dragId=null;
+});
+root.addEventListener('dragend',()=>{dragId=null;});
+root.addEventListener('keydown',e=>{
+ const handle=e.target.closest('[data-grip]');
+ if(!handle||!['ArrowUp','ArrowDown'].includes(e.key))return;
+ e.preventDefault();
+ const active=portfolioOrder.filter(id=>!archivedPortfolios.has(id));
+ const id=Number(handle.dataset.grip);
+ movePortfolio(id,active[active.indexOf(id)+(e.key==='ArrowUp'?-1:1)]);
+});
+root.addEventListener('click',e=>{
+ const row=e.target.closest('[data-pf-row]');
+ if(row&&!e.target.closest('button,a'))location.hash='portfolio/'+row.dataset.pfRow;
+ const toggle=e.target.closest('[data-archive]');
+ if(toggle){
+  const id=Number(toggle.dataset.archive);
+  if(archivedPortfolios.has(id))archivedPortfolios.delete(id);else archivedPortfolios.add(id);
+  drawScreen();
+ }
+ const remove=e.target.closest('[data-remove]');
+ if(remove){
+  const id=Number(remove.dataset.remove);
+  if(!window.confirm(tr('Удалить портфель «','Delete portfolio “')+account(id)+tr('» и его позиции из демомакета?','” and its positions from this demo?')))return;
+  portfolioOrder.splice(portfolioOrder.indexOf(id),1);archivedPortfolios.delete(id);
+  if(portfolioFilter===String(id))portfolioFilter='all';
+  drawScreen();
+ }
+});
 function assetsScreen(){
  if(position!==null){
   const [stock,acct,value]=holdings[position];
   const title=stock<0?tr('Рубли','Roubles'):nameOf(stock);
   return '<button class="text-action" data-back-position>← '+tr('К позициям','Back to positions')+'</button>'+
-   panel(title,line(t('portfolio'),account(acct))+line(t('totalLabel'),currency(value))+
+   panel(title,line(tr('Портфель','Portfolio'),account(acct))+line(t('totalLabel'),currency(value))+
    (stock<0?'':line(tr('Рыночная цена бумаги','Market price per security'),marketCurrency(marketPrice[stock])))+
    line(tr('Дата оценки','Valuation date'), '27.11.2026')+
    (stock<0?'':'<button class="text-action" data-company="'+stock+'">'+tr('Материалы компании','Company materials')+' →</button>'));
  }
- const items=holdings.filter(h=>portfolioFilter==='all'||String(h[1])===portfolioFilter);
- return panel(tr('Позиции','Positions'),picker('account-filter',t('portfolio'),[['all',tr('Все портфели','All portfolios')],[0,account(0)],[1,account(1)]],portfolioFilter)+
- table([tr('Актив','Asset'),t('portfolio'),tr('Тип','Type'),t('totalLabel')],items.map(item=>{
+ const items=holdings.filter(h=>portfolioOrder.includes(h[1])&&(portfolioFilter==='all'||String(h[1])===portfolioFilter));
+ return panel(tr('Позиции','Positions'),picker('account-filter',tr('Портфель','Portfolio'),[['all',tr('Все портфели','All portfolios')],...portfolioOrder.map(id=>[id,account(id)])],portfolioFilter)+
+ table([tr('Актив','Asset'),tr('Портфель','Portfolio'),tr('Тип','Type'),t('totalLabel')],items.map(item=>{
   const [i,a,v]=item;
   return ['<button class="text-action" data-position="'+holdings.indexOf(item)+'">'+(i<0?tr('Рубли','Roubles'):nameOf(i))+'</button>',account(a),i<0?tr('Деньги','Cash'):tr('Акции','Equities'),currency(v)];
  }))+
@@ -388,10 +476,11 @@ function drawScreen(){
   page.replaceChildren(root.querySelector('#dashboard-template').content.cloneNode(true));
   page.querySelectorAll('[data-i]').forEach(item=>item.textContent=t(item.dataset.i));
   page.querySelectorAll('[data-aria]').forEach(item=>item.setAttribute('aria-label',t(item.dataset.aria)));
- root.querySelector('[data-money="total"]').textContent = money(4286500) + (hiddenMoney ? '' : ' ₽');
+ root.querySelector('[data-money="total"]').textContent = money(portfolioTotal()) + (hiddenMoney ? '' : ' ₽');
  const change = root.querySelector('[data-money="change"]');
  change.classList.toggle('up',!hiddenMoney);
- change.textContent = hiddenMoney ? '*****' : '↑ +'+money(126500)+' ₽ (+'+money(3.04,2)+'%)';
+ const delta=portfolioChange(), initial=portfolioTotal()-delta;
+ change.textContent=hiddenMoney?'*****':initial?'↑ +'+number(delta)+' ₽ (+'+number(delta/initial*100,2)+'%)':'0 ₽';
  updateTables();
  }else page.innerHTML=views[section]();
  root.querySelectorAll('nav button').forEach(b=>{if(b.dataset.open===(section==='materials'?'companies':section))b.setAttribute('aria-current','page');else b.removeAttribute('aria-current');});
@@ -426,6 +515,9 @@ function goToSection(key){
 }
 function readLocation(){
  const key=location.hash.slice(1)||'dash';
+ if(!locked && (key==='portfolio'||key.startsWith('portfolio/'))){
+  section='portfolio';open='';position=null;updateDetail();drawScreen();return;
+ }
  if(!locked&&section!==key&&navItems.some(([name])=>name===key)){
   section=key;open='';position=null;documentView=false;updateDetail();drawScreen();
  }
