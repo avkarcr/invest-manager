@@ -94,6 +94,14 @@
 #investment-dashboard .sheet table{min-width:430px;table-layout:auto}
 #investment-dashboard .sheet :is(td,th){width:auto;font-variant-numeric:tabular-nums}
 #investment-dashboard .field{display:inline-flex;gap:8px;align-items:center}
+#investment-dashboard .top{z-index:2}
+#investment-dashboard .top .controls{position:relative}
+#investment-dashboard #dash-detail{position:absolute;top:calc(100% + 6px);right:0;z-index:5;width:min(240px,80vw);padding:6px;margin:0;box-shadow:0 8px 22px #17253126}
+#investment-dashboard #dash-detail button{width:100%;text-align:left;color:var(--ink);background:var(--panel);border:0;border-radius:6px;padding:8px}
+#investment-dashboard #dash-detail button:hover,#investment-dashboard #dash-detail button:focus-visible,#investment-dashboard #dash-detail [aria-pressed=true]{background:var(--soft);color:var(--accent)}
+#investment-dashboard #dash-detail form{display:grid;gap:8px;padding:6px}
+#investment-dashboard #dash-detail label{display:grid;gap:4px}
+#investment-dashboard #dash-detail input{width:100%;padding:7px;color:var(--ink);background:var(--panel);border:1px solid var(--line)}
 #investment-dashboard .notes{background:#f3f6f8;color:#21323e;border:1px solid #dce4e9;border-radius:12px;padding:11px 13px;margin-top:12px}
 #investment-dashboard .notes summary{cursor:pointer;font-weight:650}
 #investment-dashboard .notes label{display:grid;gap:3px;margin:8px 0}
@@ -159,12 +167,14 @@
 <div>
 <header class="top"><small data-i="demo">Вымышленные данные · 29 ноя 2026</small><span class="header-art" aria-hidden="true"></span><div class="controls">
 <select class="control" id="dash-language" aria-label="Язык" data-aria="language"><option value="ru">🇷🇺 RU</option><option value="en">🇬🇧 EN</option></select>
-<button type="button" class="control" data-open="profile" aria-label="Профиль" data-aria="profile"><span class="avatar">АК</span></button>
+<button type="button" class="control" data-open="theme" aria-expanded="false" aria-controls="dash-detail">Тема</button>
+<button type="button" class="control" data-open="profile" aria-expanded="false" aria-controls="dash-detail" aria-label="Профиль" data-aria="profile"><span class="avatar">АК</span></button><section class="panel overlay" id="dash-detail" hidden tabindex="-1"></section>
 </div></header>
 <main>
 <div class="title-band"><h1 data-i="dash">Дашборд</h1></div>
-<section class="panel overlay" id="dash-detail" hidden tabindex="-1"></section>
-<section id="section-screen" hidden></section>
+
+<section id="section-screen"></section>
+<template id="dashboard-template">
 <div class="metrics">
 <section class="panel"><h2 data-i="portfolios">Портфели</h2><div class="value numeric" data-money="total">4 286 500 ₽</div><p class="meta"><span data-i="totalLabel">Суммарная стоимость</span></p><p class="meta"><strong class="up numeric" data-money="change">↑ +126 500 ₽ (+3,04%)</strong> <span data-i="month">за 30 дней</span></p></section>
 <section class="panel"><h2 data-i="goals">Цели</h2><div class="goal-name" data-i="goal">Резерв на отпуск</div><p class="meta" data-i="date">Срок · 4 декабря 2026</p><div class="warning"><span aria-hidden="true">⚠</span> <span data-i="soon">Срок близко · осталось 5 дней</span></div></section>
@@ -172,10 +182,10 @@
 <section class="panel watch"><div class="watch-head"><h2 data-i="watch">Список наблюдения</h2><span class="meta" data-i="snapshot">27 ноя 2026 · закрытие торгов</span></div>
 <div class="watch-scroll" tabindex="0" aria-label="Прокручиваемый список компаний" data-aria="scroll"><table><thead></thead><tbody></tbody></table></div>
 <div class="watch-foot"><span class="meta" data-i="count">8 компаний · прокрутите список</span><button type="button" class="text-action" data-open="companies" data-i="compare">Сравнить в «Компаниях» →</button></div></section>
+</template>
 </main>
 </div>
 </div>
-<section class="samples" aria-label="Скины таблицы"><h2 data-i="samples">Одна таблица в четырёх скинах</h2><div class="samples-grid"></div></section>
 <details class="notes">
 <summary>Замечания к макету</summary>
 <label>Место на макете<select class="action" id="dash-note-area"><option>Портфели</option><option>Цели</option><option>Список наблюдения</option><option>Верхняя панель и приватность</option><option>Боковое меню</option><option>Стандартный скин</option><option>Тёмный скин</option><option>Мультяшный скин</option><option>Высококонтрастный скин</option></select></label>
@@ -231,18 +241,16 @@ const icons = () => root.querySelectorAll('[data-lucide]').forEach(icon => {
 });
 const number = (value, digits = 0) => new Intl.NumberFormat(lang === 'ru' ? 'ru-RU' : 'en-GB',{minimumFractionDigits:digits,maximumFractionDigits:digits}).format(value);
 const money = (value, digits) => hiddenMoney ? '*****' : number(value,digits);
-const header = () => ['company','ticker','daily','rsi'].map(key => '<th scope="col">'+t(key)+'</th>').join('');
-function tableRows(data, sampleTheme) {
- return data.map(([ru,en,ticker,delta,rsi],i) => {
-  const price = hiddenMoney ? '*****' : (delta > 0 ? '↑ +' : '↓ −') + number(Math.abs(delta),2) + '%';
-  const focus = sampleTheme === 'contrast' && i === 0 ? '<span class="focus-example" aria-label="'+t('focus')+' '+ticker+'">'+ticker+'</span>' : ticker;
-  return '<tr><td>'+ (lang === 'ru' ? ru : en) +'</td><td>'+focus+'</td><td class="numeric '+(hiddenMoney ? '' : delta > 0 ? 'up' : 'down')+'">'+price+'</td><td class="numeric">'+rsi+'</td></tr>';
- }).join('');
-}
+const marketPrice = [1250,875,925,632,410,1025,565,320];
+const marketCurrency = n => number(n) + ' ₽';
 function updateTables(){
- root.querySelector('.watch thead').innerHTML = '<tr>'+header()+'</tr>';
- root.querySelector('.watch tbody').innerHTML = tableRows(rows);
- root.querySelector('.samples-grid').innerHTML = skins.map(skin => '<section class="sample skin" data-theme="'+skin+'"><h3>'+t(skin)+'</h3><table><thead><tr>'+header()+'</tr></thead><tbody>'+tableRows(rows.slice(0,2),skin)+'</tbody></table></section>').join('');
+ const watch=root.querySelector('.watch');
+ if(!watch)return;
+ watch.querySelector('thead').innerHTML='<tr>'+['company','ticker','daily','rsi'].map(key=>'<th scope="col">'+t(key)+'</th>').join('')+'</tr>';
+ watch.querySelector('tbody').innerHTML=rows.map(([ru,en,ticker,delta,rsi])=>{
+  const change=(delta>0?'↑ +':'↓ −')+number(Math.abs(delta),2)+'%';
+  return '<tr><td>'+(lang==='ru'?ru:en)+'</td><td>'+ticker+'</td><td class="numeric '+(delta>0?'up':'down')+'">'+change+'</td><td class="numeric">'+rsi+'</td></tr>';
+ }).join('');
 }
 function updateAvatar(){
  root.querySelectorAll('.avatar').forEach(item => {
@@ -254,16 +262,11 @@ function updateMoney(){
  eye.setAttribute('aria-pressed',String(hiddenMoney));
  eye.querySelector('.eye-open').hidden = hiddenMoney;
  eye.querySelector('.eye-closed').hidden = !hiddenMoney;
- root.querySelector('[data-money="total"]').textContent = money(4286500) + (hiddenMoney ? '' : ' ₽');
- const change = root.querySelector('[data-money="change"]');
- change.classList.toggle('up',!hiddenMoney);
- change.textContent = hiddenMoney ? '*****' : '↑ +'+money(126500)+' ₽ (+'+money(3.04,2)+'%)';
- updateTables();
  drawScreen();
 }
 const tr = (ru, en) => lang === 'ru' ? ru : en;
 const currency = n => hiddenMoney ? '*****' : number(n) + ' ₽';
-const fraction = n => hiddenMoney ? '*****' : (n>0?'+':'')+number(n,1)+'%';
+const fraction = n => (n>0?'+':'')+number(n,1)+'%';
 const panel = (heading,body) => '<section class="panel sheet"><h2>'+heading+'</h2>'+body+'</section>';
 const line = (label,value) => '<div class="ledger"><span>'+label+'</span><strong>'+value+'</strong></div>';
 const metric = (label,value) => '<div class="reading"><small>'+label+'</small><strong>'+value+'</strong></div>';
@@ -289,11 +292,11 @@ function companyScreen(){
  const comparison = [...selected].sort((a,b)=>a-b).map(i=>{
   const rsi = sessions===14 ? rows[i][4] : [55,46,49,42,51,61,45,53][i];
   const deviation = (sessions===14 ? [2.7,-1.8,.4,-3.1,1.5,4.1,-.6,.2] : [3.2,-1.3,-.2,-2.5,.9,3.4,-.8,.6])[i];
-  return [nameOf(i)+'<small>'+rows[i][2]+'</small>',rsi,fraction(deviation),'<button class="text-action" data-company="'+i+'">'+tr('Материалы','Materials')+' →</button>'];
+  return [nameOf(i)+'<small>'+rows[i][2]+'</small>',marketCurrency(marketPrice[i]),rsi,fraction(deviation),'<button class="text-action" data-company="'+i+'">'+tr('Материалы','Materials')+' →</button>'];
  });
  return panel(t('watch'),'<div class="stock-list">'+selectors+'</div>')+
  panel(tr('Сравнение компаний','Company comparison'),'<div class="screen-tools">'+picker('period',tr('Период','Period'),[[14,'14 '+days],[28,'28 '+days]],sessions)+'<span class="meta">'+sub+'</span></div>'+
- (comparison.length?table([t('company'),'RSI · '+sessions,tr('Цена к SMA','Price vs SMA')+' · '+sessions,tr('Анализ','Analysis')],comparison):'<p>'+tr('Выберите компании в списке выше.','Select companies above.')+'</p>')+
+ (comparison.length?table([t('company'),tr('Цена закрытия','Closing price'),'RSI · '+sessions,tr('Цена к SMA','Price vs SMA')+' · '+sessions,tr('Анализ','Analysis')],comparison):'<p>'+tr('Выберите компании в списке выше.','Select companies above.')+'</p>')+
  '<p class="meta">'+tr('Цена к SMA показывает, на сколько процентов цена закрытия выше или ниже простой скользящей средней.','Price vs SMA shows how far the closing price is above or below its simple moving average.')+'</p>');
 }
 const materialTabs = () => [['news',tr('Новости','News')],['financial',tr('Финансовая отчётность','Financial statements')],['annual',tr('Годовые отчёты','Annual reports')]];
@@ -309,8 +312,8 @@ function materialsScreen(){
  const tabs = '<div class="switches">'+materialTabs().map(([k,v])=>'<button class="control" aria-pressed="'+(k===material)+'" data-material="'+k+'">'+v+'</button>').join('')+'</div>';
  if(documentView) return '<button class="text-action" data-back-doc>← '+tr('К материалам','Back to materials')+'</button>'+panel(currentName()+' · '+q,
  '<p>'+tr('Демонстрационный документ эмитента','Demo issuer document')+'</p>'+line(tr('Период','Period'),q)+
- line(tr('Выручка','Revenue'),currency((company+1)*(material==='annual'?496000000:124000000)))+
- line(tr('Операционная прибыль','Operating profit'),currency((company+1)*(material==='annual'?62000000:15500000)))+
+ line(tr('Выручка','Revenue'),marketCurrency((company+1)*(material==='annual'?496000000:124000000)))+
+ line(tr('Операционная прибыль','Operating profit'),marketCurrency((company+1)*(material==='annual'?62000000:15500000)))+
  '<p>'+tr('В учебном примере показаны консолидированные результаты группы.','This sample presents consolidated group results.')+'</p>');
  const body = material==='news' ? '<small>'+tr('26 ноября 2026','26 November 2026')+' · '+issuer+'</small><h3>'+tr(...topic)+'</h3><p>'+tr('Компания представила обновление операционного плана. Итоги периода доступны во вкладке финансовой отчётности.','The company updated its operating plan. Period results are available under financial statements.')+'</p>' :
  '<small>'+issuer+'</small><h3>'+materialTabs().find(x=>x[0]===material)[1]+' · '+q+'</h3><a class="text-action" href="#document-'+rows[company][2]+'-'+material+'" data-doc>'+tr('Открыть образец документа','Open sample document')+' →</a>';
@@ -327,6 +330,7 @@ function assetsScreen(){
   const title=stock<0?tr('Рубли','Roubles'):nameOf(stock);
   return '<button class="text-action" data-back-position>← '+tr('К позициям','Back to positions')+'</button>'+
    panel(title,line(t('portfolio'),account(acct))+line(t('totalLabel'),currency(value))+
+   (stock<0?'':line(tr('Рыночная цена бумаги','Market price per security'),marketCurrency(marketPrice[stock])))+
    line(tr('Дата оценки','Valuation date'), '27.11.2026')+
    (stock<0?'':'<button class="text-action" data-company="'+stock+'">'+tr('Материалы компании','Company materials')+' →</button>'));
  }
@@ -362,17 +366,16 @@ function settingsScreen(){
 }
 const views = {companies:companyScreen,portfolio:portfolioScreen,assets:assetsScreen,macro:macroScreen,income:incomeScreen,tax:taxScreen,history:historyScreen,settings:settingsScreen,materials:materialsScreen};
 function drawScreen(){
- const dashboard = section==='dash';
+ const dashboard = section==='dash'&&!locked;
  root.querySelector('#dash-note-area').parentElement.hidden=!dashboard;
- root.querySelector('main > .metrics').hidden=!dashboard;
- root.querySelector('main > .watch').hidden=!dashboard;
- root.querySelector('.samples').hidden=!dashboard;
+
  root.querySelector('.window aside').hidden=locked;
  root.querySelector('.window').classList.toggle('locked',locked);
  root.querySelector('.top .controls').hidden=locked;
  root.querySelector('.title-band h1').textContent=locked?tr('Хранилище заблокировано','Vault locked'):section==='materials'?t('companies'):t(section);
  const page=root.querySelector('#section-screen');
- page.hidden=dashboard&&!locked;
+ page.setAttribute('aria-label',root.querySelector('.title-band h1').textContent);
+ page.hidden=false;
  if(locked){
   const passwordLabel=tr('Пароль хранилища','Vault password');
   const demoField=label=>'<label class="demo-password">'+label+'<input type="password" readonly value="demo-sample" aria-label="'+label+'"></label>';
@@ -381,17 +384,65 @@ function drawScreen(){
    demoField(passwordLabel)+(firstRun?demoField(tr('Повторите пароль','Confirm password')):'')+
    '<div class="switches"><button class="control" data-unlock>'+tr('Открыть демомакет','Open demo')+'</button>'+
    '<button class="text-action" data-first-run>'+ (firstRun?tr('К разблокировке','Back to unlock'):tr('Посмотреть первый запуск','Preview first launch'))+'</button></div>');
- }else page.innerHTML=dashboard?'':views[section]();
+ }else if(dashboard){
+  page.replaceChildren(root.querySelector('#dashboard-template').content.cloneNode(true));
+  page.querySelectorAll('[data-i]').forEach(item=>item.textContent=t(item.dataset.i));
+  page.querySelectorAll('[data-aria]').forEach(item=>item.setAttribute('aria-label',t(item.dataset.aria)));
+ root.querySelector('[data-money="total"]').textContent = money(4286500) + (hiddenMoney ? '' : ' ₽');
+ const change = root.querySelector('[data-money="change"]');
+ change.classList.toggle('up',!hiddenMoney);
+ change.textContent = hiddenMoney ? '*****' : '↑ +'+money(126500)+' ₽ (+'+money(3.04,2)+'%)';
+ updateTables();
+ }else page.innerHTML=views[section]();
  root.querySelectorAll('nav button').forEach(b=>{if(b.dataset.open===(section==='materials'?'companies':section))b.setAttribute('aria-current','page');else b.removeAttribute('aria-current');});
 }
 
 function updateDetail(){
- detail.hidden = !open;
- if (!open) return;
- const content = {profile:'<p><span class="avatar"></span> '+tr('Алекс Ким','Alex Kim')+'</p><button type="button" class="control" data-avatar>'+t('avatar')+'</button>'};
- detail.innerHTML = '<button type="button" class="control close" data-close>'+t('close')+'</button><h2>'+t(open)+'</h2>'+content[open];
- updateAvatar();
+ const profile=root.querySelector('[data-open="profile"]');
+ const themeButton=root.querySelector('[data-open="theme"]');
+ themeButton.textContent=tr('Тема','Theme');
+ themeButton.setAttribute('aria-expanded',String(open==='theme'));
+ profile.setAttribute('aria-expanded',String(Boolean(open&&open!=='theme')));
+ detail.hidden=!open;
+ detail.replaceChildren();
+ if(!open)return;
+ const action=(key,label)=>'<button type="button" data-account-action="'+key+'">'+label+'</button>';
+ if(open==='theme'){
+  detail.innerHTML=skins.map(s=>'<button data-theme-choice="'+s+'" aria-pressed="'+(theme===s)+'">'+(s===theme?'✓ ':'')+t(s)+'</button>').join('');
+ }else if(open==='profile'){
+  detail.innerHTML=action('avatar',tr('Изменить аватар','Change avatar'))+
+   action('password',tr('Сменить пароль','Change password'))+action('logout',tr('Выход из профиля','Sign out'));
+ }else if(open==='avatar'){
+  detail.innerHTML=action('initials',tr('Инициалы · АК','Initials · AK'))+action('star',tr('Звезда · ✦','Star · ✦'));
+ }else{
+  detail.innerHTML='<form id="demo-password-form"><strong>'+tr('Сменить пароль','Change password')+'</strong><small>'+tr('Проверка формы на учебных значениях','Preview with sample values')+'</small>'+
+  ['current','new','confirm'].map((name,i)=>'<label>'+[tr('Текущий пароль','Current password'),tr('Новый пароль','New password'),tr('Повторите пароль','Confirm password')][i]+'<input type="password" required autocomplete="off" name="'+name+'"></label>').join('')+
+  '<button>'+tr('Проверить','Check')+'</button><small role="status"></small></form>';
+ }
 }
+function goToSection(key){
+ section=key;
+ if(location.hash!=='#'+key)location.hash=key;
+}
+function readLocation(){
+ const key=location.hash.slice(1)||'dash';
+ if(!locked&&section!==key&&navItems.some(([name])=>name===key)){
+  section=key;open='';position=null;documentView=false;updateDetail();drawScreen();
+ }
+}
+window.addEventListener('hashchange',readLocation);
+function dismissPopup(restore=false){
+ open='';updateDetail();if(restore&&origin?.isConnected)origin.focus();
+}
+document.addEventListener('pointerdown',event=>{if(open&&!event.target.closest('.top .controls'))dismissPopup();});
+document.addEventListener('keydown',event=>{if(event.key==='Escape'&&open)dismissPopup(true);});
+detail.addEventListener('submit',event=>{
+ event.preventDefault();
+ const form=event.target;
+ const matches=form.elements.new.value===form.elements.confirm.value;
+ form.querySelector('[role="status"]').textContent=matches?tr('Демонстрация завершена.','Preview complete.'):tr('Введённые пароли различаются.','Passwords differ.');
+ if(matches)form.reset();
+});
 function renderLanguage(){
  windowMock.lang = lang;
  root.querySelectorAll('[data-i]').forEach(item => item.textContent = t(item.dataset.i));
@@ -408,14 +459,23 @@ function renderLanguage(){
  icons();
 }
 eye.addEventListener('click',() => {hiddenMoney = !hiddenMoney;updateMoney();});
-language.addEventListener('change',() => {lang = language.value;renderLanguage();});
+language.addEventListener('change',() => {open='';lang = language.value;renderLanguage();});
 root.addEventListener('click',event => {
  const trigger = event.target.closest('[data-open]');
  if (trigger) {
   origin = trigger;
-  if(trigger.dataset.open==='profile'){ open='profile';updateDetail();detail.focus(); }
-  else {open='';section=trigger.dataset.open;position=null;documentView=false;updateDetail();drawScreen();}
+  if(['profile','theme'].includes(trigger.dataset.open)){
+   open=open===trigger.dataset.open?'':trigger.dataset.open;updateDetail();
+   if(open)detail.querySelector('button')?.focus();
+  }
+  else {open='';goToSection(trigger.dataset.open);position=null;documentView=false;updateDetail();drawScreen();}
  }
+ const choice=event.target.closest('[data-theme-choice]');
+ if(choice){theme=choice.dataset.themeChoice;windowMock.dataset.theme=theme;dismissPopup(true);drawScreen();}
+ const accountAction=event.target.closest('[data-account-action]')?.dataset.accountAction;
+ if(accountAction==='logout'){dismissPopup();locked=true;firstRun=false;drawScreen();root.querySelector('[data-unlock]').focus();}
+ if(accountAction==='avatar'||accountAction==='password'){open=accountAction;updateDetail();detail.querySelector('input,button')?.focus();}
+ if(accountAction==='initials'||accountAction==='star'){avatar=accountAction==='star';updateAvatar();dismissPopup(true);}
  const asset=event.target.closest('[data-position]');
  if(asset){position=Number(asset.dataset.position);drawScreen();}
  if(event.target.closest('[data-back-position]')){position=null;drawScreen();}
@@ -425,17 +485,17 @@ root.addEventListener('click',event => {
  const tab=event.target.closest('[data-material]');
  if(tab){material=tab.dataset.material;drawScreen();root.querySelector('[data-material="'+material+'"]').focus();}
  const accountLink=event.target.closest('[data-account]');
- if(accountLink){portfolioFilter=accountLink.dataset.account;position=null;section='assets';drawScreen();}
+ if(accountLink){portfolioFilter=accountLink.dataset.account;position=null;goToSection('assets');drawScreen();}
  if(event.target.closest('[data-doc]')){event.preventDefault();documentView=true;drawScreen();}
  if(event.target.closest('[data-back-doc]')){documentView=false;drawScreen();}
  if(event.target.closest('[data-lock]')){open='';updateDetail();locked=true;firstRun=false;drawScreen();root.querySelector('[data-unlock]').focus();}
- if(event.target.closest('[data-unlock]')){locked=false;section='dash';drawScreen();}
+ if(event.target.closest('[data-unlock]')){locked=false;goToSection('dash');drawScreen();}
  if (event.target.closest('[data-close]')) {
   open = '';
   updateDetail();
   if (origin?.isConnected) origin.focus();
  }
- if (event.target.closest('[data-avatar]')) { avatar = !avatar;updateAvatar(); }
+
 });
 root.addEventListener('change',event => {
  const field=event.target;
@@ -458,7 +518,7 @@ root.querySelector('#dash-add').addEventListener('click',() => {
  const field = root.querySelector('#dash-note');
  const value = field.value.trim();
  if (!value) {field.focus();return;}
- notes.push({area:section==='dash'?root.querySelector('#dash-note-area').value:root.querySelector('.title-band h1').textContent,value});
+ notes.push({area:section==='dash'&&!locked?root.querySelector('#dash-note-area').value:root.querySelector('.title-band h1').textContent,value});
  field.value = '';
  showNotes();
 });
@@ -473,6 +533,7 @@ send.addEventListener('click', async () => {
  }
 });
 renderLanguage();
+readLocation();
 })();
 </script>
 </div>
