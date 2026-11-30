@@ -78,6 +78,19 @@
 #investment-dashboard .sheet{padding:18px}
 #investment-dashboard .sheet h2{margin-bottom:10px}
 #investment-dashboard .sheet h3{margin:8px 0}
+#investment-dashboard .summary-values{display:grid;grid-template-columns:minmax(125px,.9fr) minmax(170px,1.3fr) minmax(280px,2fr);gap:16px}
+#investment-dashboard .summary-values strong{display:block;font-size:1.4em;font-variant-numeric:tabular-nums;margin-block:3px}
+#investment-dashboard .summary-changes>div,#investment-dashboard .dates-strip{display:flex;gap:14px;flex-wrap:wrap;align-items:baseline}
+#investment-dashboard .summary-changes strong{font-size:1.07em}
+#investment-dashboard .dates-strip{border-top:1px solid var(--line);margin-top:13px;padding-top:10px;font-size:.91em}
+#investment-dashboard .dates-strip time{font-weight:650}
+#investment-dashboard #portfolio-dates{background:var(--panel);color:var(--ink);border:1px solid var(--line);border-radius:var(--radius);width:min(520px,94vw);max-height:84vh;overflow:auto;padding:18px}
+#portfolio-dates::backdrop{background:#17242c66}
+#investment-dashboard #portfolio-dates :is(header,footer){display:flex;align-items:center;justify-content:space-between;gap:8px}
+#investment-dashboard .date-agenda{padding:0;margin-block:10px;list-style:none}
+#investment-dashboard .date-agenda li{display:grid;grid-template-columns:36% 1fr;padding:6px 0;border-bottom:1px solid var(--line)}
+#investment-dashboard .date-agenda small{display:block;color:var(--muted)}
+@media(max-width:920px){#investment-dashboard .summary-values{grid-template-columns:repeat(auto-fit,minmax(min(185px,100%),1fr))}}
 #investment-dashboard .readings,#investment-dashboard .phases{display:flex;gap:8px;flex-wrap:wrap}
 #investment-dashboard .reading{flex:1 1 160px;background:var(--soft);border-radius:var(--radius);padding:15px}
 #investment-dashboard .reading strong{display:block;font-size:24px;font-variant-numeric:tabular-nums}
@@ -220,6 +233,7 @@
 <div class="watch-scroll" tabindex="0" aria-label="Прокручиваемый список компаний" data-aria="scroll"><table><thead></thead><tbody></tbody></table></div>
 <div class="watch-foot"><span class="meta" data-i="count">8 компаний · прокрутите список</span><button type="button" class="text-action" data-open="companies" data-i="compare">Сравнить в «Компаниях» →</button></div></section>
 </template>
+<dialog id="portfolio-dates" aria-labelledby="dates-heading"></dialog>
 </main>
 </div>
 </div>
@@ -312,8 +326,19 @@ const table = (head,body) => '<div class="grid-scroll"><table><thead><tr>'+head.
 const jump = (key,label) => '<button type="button" class="text-action" data-open="'+key+'">'+label+' →</button>';
 const nameOf = i => rows[i][lang==='ru'?0:1];
 const portfolioData=[
- {name:['Основной','Core'],goal:['Собрать капитал для первого взноса за жильё.','Build a home down payment.'],invested:2520000,day:8300,year:280000},
- {name:['Долгосрочный','Long term'],goal:['Накопить на образование детей к 2035 году.','Save for education by 2035.'],invested:1350000,day:-2100,year:136500}
+ {name:['Основной','Core'],goal:['Собрать капитал для первого взноса за жильё.','Build a home down payment.'],invested:2520000,day:8300,year:280000,date:'2026-12-01',event:['Пополнение счёта','Scheduled contribution']},
+ {name:['Долгосрочный','Long term'],goal:['Накопить на образование детей к 2035 году.','Save for education by 2035.'],invested:1350000,day:-2100,year:136500,date:'2026-12-03',event:['Пересмотр долей','Allocation review']},
+ {"name": ["Резерв", "Reserve"], "goal": ["Поддерживать запас на непредвиденные расходы.", "Maintain an emergency fund."], "invested": 50000, "day": 50, "year": 5000, "date": "2026-12-04", "event": ["Срок цели «Резерв на отпуск»", "Vacation fund due"]},
+ {"name": ["Путешествия", "Travel"], "goal": ["Накопить на семейное путешествие.", "Save for a family trip."], "invested": 100000, "day": 100, "year": 10000, "date": "2026-12-07", "event": ["Проверка остатка", "Balance review"]},
+ {"name": ["Дача", "Country house"], "goal": ["Обновить загородный дом.", "Renovate a country house."], "invested": 150000, "day": 150, "year": 15000, "date": "2026-12-09", "event": ["Сверка с выпиской", "Statement reconciliation"]},
+ {"name": ["Технологии", "Technology"], "goal": ["Инвестировать в технологические компании.", "Invest in technology businesses."], "invested": 200000, "day": 200, "year": 20000, "date": "2026-12-11", "event": ["Проверка остатка", "Balance review"]},
+ {"name": ["Образование", "Education"], "goal": ["Оплатить повышение квалификации.", "Fund professional training."], "invested": 250000, "day": 250, "year": 25000, "date": "2026-12-13", "event": ["Сверка с выпиской", "Statement reconciliation"]},
+ {"name": ["Дивиденды", "Dividends"], "goal": ["Получать регулярный доход.", "Generate regular income."], "invested": 300000, "day": 300, "year": 30000, "date": "2026-12-15", "event": ["Проверка остатка", "Balance review"]},
+ {"name": ["Здоровье", "Health"], "goal": ["Создать запас на лечение.", "Build a medical reserve."], "invested": 350000, "day": 350, "year": 35000, "date": "2026-12-17", "event": ["Сверка с выпиской", "Statement reconciliation"]},
+ {"name": ["Автомобиль", "Car"], "goal": ["Подготовить средства на замену автомобиля.", "Save for a replacement car."], "invested": 400000, "day": 400, "year": 40000, "date": "2026-12-19", "event": ["Проверка остатка", "Balance review"]},
+ {"name": ["Мастерская", "Workshop"], "goal": ["Приобрести оборудование.", "Purchase workshop equipment."], "invested": 450000, "day": 450, "year": 45000, "date": "2026-12-21", "event": ["Сверка с выпиской", "Statement reconciliation"]},
+ {"name": ["Энергетика", "Energy"], "goal": ["Сформировать отраслевой портфель.", "Build an energy portfolio."], "invested": 500000, "day": 500, "year": 50000, "date": "2026-12-23", "event": ["Проверка остатка", "Balance review"]},
+ {"name": ["Ремонт", "Renovation"], "goal": ["Обновить квартиру.", "Renovate the apartment."], "invested": 550000, "day": 550, "year": 55000, "date": "2026-12-25", "event": ["Сверка с выпиской", "Statement reconciliation"]}
 ];
 const htmlText = value => value.replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;').replaceAll("'",'&#39;');
 const accountName=id=>tr(...portfolioData[id].name);
@@ -322,7 +347,8 @@ const selected = new Set([0,1,2]);
 let sessions = 14, company = 0, section = 'dash', material = 'news', documentView = false;
 let portfolioFilter = 'all', locked = false, firstRun = false, position = null;
 const holdings = [
- [0,0,1375000],[1,0,875000],[2,1,1296500],[-1,0,550000],[-1,1,190000]
+ [0,0,1375000],[1,0,875000],[2,1,1296500],[-1,0,550000],[-1,1,190000],
+ ...portfolioData.slice(2).map((p,i)=>[i%rows.length,i+2,p.invested+p.year])
 ];
 const currentName = () => nameOf(company);
 function picker(id,label,values,value){
@@ -362,15 +388,15 @@ function materialsScreen(){
  '<small>'+issuer+'</small><h3>'+materialTabs().find(x=>x[0]===material)[1]+' · '+q+'</h3><a class="text-action" href="#document-'+rows[company][2]+'-'+material+'" data-doc>'+tr('Открыть образец документа','Open sample document')+' →</a>';
  return jump('companies',tr('К сравнению','Back to comparison'))+panel(currentName()+' · '+rows[company][2],tabs+'<div class="paper">'+body+'</div>');
 }
-const portfolioOrder = [0,1];
-const archivedPortfolios = new Set();
-const countedPortfolios = new Set(portfolioOrder);
+const portfolioOrder = portfolioData.map((_,id)=>id);
+const archivedPortfolios = new Set(portfolioOrder.slice(2));
+const countedPortfolios = new Set([0,1]);
 let archiveRule = 'keep';
 function inclusionControl(id,compact=false){
  const label=tr('Учитывать в общем своде','Include in overall summary');
  return '<label class="summary-flag"><input type="checkbox" data-counted="'+id+'" aria-label="'+label+' · '+account(id)+'" '+(countedPortfolios.has(id)?'checked':'')+'> '+(compact?'':label)+'</label>';
 }
-const monthlyChanges = [86000,40500];
+const monthlyChanges = [86000,40500,...portfolioData.slice(2).map(p=>p.year/10)];
 const portfolioValue = id => holdings.reduce((sum,[,owner,value])=>sum+(owner===id?value:0),0);
 const portfolioTotal = () => Array.from(countedPortfolios).reduce((sum,id)=>sum+portfolioValue(id),0);
 const portfolioChange = () => Array.from(countedPortfolios).reduce((sum,id)=>sum+monthlyChanges[id],0);
@@ -416,6 +442,44 @@ function portfoliosTable(ids,archive){
  return '<div class="grid-scroll"><table class="pf-table">'+heading+groups+'</table></div>';
 }
 
+// Dates are relative to the fixed demo snapshot, not the viewer's clock.
+const snapshotDay='2026-11-29';
+const upcomingDates=()=>portfolioOrder.filter(id=>portfolioData[id].date>=snapshotDay)
+ .sort((a,b)=>portfolioData[a].date.localeCompare(portfolioData[b].date)||a-b);
+const dateLabel=(id,long=false)=>new Intl.DateTimeFormat(lang==='ru'?'ru-RU':'en-GB',{
+ day:'numeric',month:long?'long':'short',...(long?{year:'numeric'}:{}),timeZone:'UTC'
+}).format(new Date(portfolioData[id].date+'T12:00:00Z'));
+const datesDialog=root.querySelector('#portfolio-dates');
+const pageSize=10;
+function renderDatesPage(page){
+ const dates=upcomingDates(), pages=Math.ceil(dates.length/pageSize);
+ const slice=dates.slice((page-1)*pageSize,page*pageSize);
+ datesDialog.innerHTML='<header><h2 id="dates-heading">'+tr('Все ближайшие даты','All upcoming dates')+'</h2><button class="control" data-dismiss-dates>'+t('close')+'</button></header>'+
+ '<ol class="date-agenda">'+slice.map(id=>'<li><time datetime="'+portfolioData[id].date+'">'+dateLabel(id,true)+'</time><div><strong>'+account(id)+'</strong><small>'+tr(...portfolioData[id].event)+'</small></div></li>').join('')+'</ol>'+
+ '<footer><button class="control" data-dates-page="'+(page-1)+'" '+(page===1?'disabled':'')+'>← '+tr('Назад','Previous')+'</button>'+
+ '<span aria-live="polite">'+tr('Страница','Page')+' '+page+' / '+pages+'</span><button class="control" data-dates-page="'+(page+1)+'" '+(page===pages?'disabled':'')+'>'+tr('Далее','Next')+' →</button></footer>';
+}
+root.addEventListener('click',e=>{
+ if(e.target.closest('[data-all-dates]')){renderDatesPage(1);datesDialog.showModal();}
+ if(e.target.closest('[data-dismiss-dates]'))datesDialog.close();
+ const next=e.target.closest('[data-dates-page]');
+ if(next&&!next.disabled){renderDatesPage(Number(next.dataset.datesPage));datesDialog.querySelector('footer button:not(:disabled)')?.focus();}
+});
+function portfolioOverview(){
+ const dates=upcomingDates();
+ const count=portfolioOrder.length+' ('+(portfolioOrder.length-archivedPortfolios.size)+' / '+archivedPortfolios.size+')';
+ const countedSum=key=>Array.from(countedPortfolios).reduce((total,id)=>total+portfolioData[id][key],0);
+ const change=v=>(v>0&&!hiddenMoney?'+':'')+currency(v);
+ const stat=(label,value,note='')=>'<div><small>'+label+'</small><strong>'+value+'</strong>'+(note?'<small>'+note+'</small>':'')+'</div>';
+ const periods=[[tr('24 часа','24 hours'),countedSum('day')],[tr('Месяц','Month'),portfolioChange()],[tr('Год','Year'),countedSum('year')]];
+ const values='<div class="summary-values">'+stat(tr('Всего портфелей','Portfolios'),count,tr('Активные / архив','Active / archived'))+
+ stat(t('totalLabel'),currency(portfolioTotal()),tr('Только портфели с галочкой «Учитывать в своде».','Only portfolios marked “Include in summary”.'))+
+ '<div class="summary-changes"><small>'+tr('Изменение стоимости','Change in value')+'</small><div>'+periods.map(([label,v])=>stat(label,change(v))).join('')+'</div></div></div>';
+ const strip='<div class="dates-strip"><b>'+tr('Ближайшие даты','Upcoming dates')+'</b>'+dates.slice(0,3).map(id=>'<span><time datetime="'+portfolioData[id].date+'">'+dateLabel(id)+'</time> · '+account(id)+'<small>'+tr(...portfolioData[id].event)+'</small></span>').join('')+
+ (dates.length>3?'<button class="text-action" data-all-dates aria-haspopup="dialog">'+tr('Все даты','All dates')+' ('+dates.length+') →</button>':dates.length?'':'<span>'+tr('Нет запланированных дат','No upcoming dates')+'</span>')+'</div>';
+ return panel(tr('Общий свод','Overall summary'),values+strip);
+}
+
 function portfolioScreen(){
  const path=location.hash.slice(1).split('/');
  const archive=path[1]==='archive';
@@ -432,9 +496,7 @@ function portfolioScreen(){
  const visible=portfolioOrder.filter(id=>archive===archivedPortfolios.has(id));
  const list=portfoliosTable(visible,archive);
  if(archive)return '<a class="text-action" href="#portfolio">← '+t('portfolio')+'</a>'+panel(archiveLabel(),list);
- return panel(tr('Общий свод','Overall summary'),'<div class="readings">'+metric(t('totalLabel'),currency(portfolioTotal()))+
-  metric(tr('Изменение за 30 дней','30-day change'),currency(portfolioChange()))+
-  metric(tr('Портфелей в своде','Included portfolios'),countedPortfolios.size+' / '+portfolioOrder.length)+'</div>')+
+ return portfolioOverview()+
   panel(t('portfolios'),newPortfolioForm()+list+
    '<a class="archive-link" href="#portfolio/archive">'+archiveLabel()+' ('+archivedPortfolios.size+')</a>')+
   panel(t('goal'),'<div class="warning">'+t('soon')+'</div>'+line(t('date'),currency(180000)+' / '+currency(200000))+line(tr('Осталось накопить','Still to save'),currency(20000)));
